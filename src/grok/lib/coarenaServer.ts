@@ -127,7 +127,7 @@ export const roarKeyStatus = createServerFn({ method: "GET" }).handler(async () 
 const PROVIDER_ENV: Record<string, string[]> = {
   venice: ["VENICE_API_KEY", "VENICE_KEY"],
   openrouter: ["OPENROUTER_API_KEY", "OPENROUTER_KEY"],
-  groq: ["GROQ_API_KEY", "GROQ_KEY"],
+  groq: ["GROQ_API_KEY", "GROQ_KEY", "GROK_API_KEY"],
   cerebras: ["CEREBRAS_API_KEY", "CEREBRAS_KEY"],
   huggingface: ["HUGGINGFACE_API_KEY", "HF_TOKEN"],
   deepseek: ["DEEPSEEK_API_KEY"],
