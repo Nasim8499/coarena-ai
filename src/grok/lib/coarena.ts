@@ -36,20 +36,41 @@ export const COARENA_FALLBACK_MODELS: string[] = [
   "deepseek-reasoner",
 ];
 
-/** Human-friendly short label for a model id (used in tight UI spaces). */
+/**
+ * Company-facing model names. The app never shows a vendor or raw model id in the UI:
+ * every engine is presented as a VisaHOBe tier, so the brand stays consistent.
+ */
+export const BRAND_TIERS = {
+  flash: "VisaHOBe Flash",
+  pro: "VisaHOBe Pro",
+  ultra: "VisaHOBe Ultra",
+  reason: "VisaHOBe Reason",
+  device: "VisaHOBe Device",
+  uncensored: "VisaHOBe Uncensored",
+} as const;
+
+/** Map any model id to the branded tier it runs as. */
+export function brandTier(model: string | undefined | null): keyof typeof BRAND_TIERS {
+  const m = (model ?? "").toLowerCase();
+  if (!m) return "flash";
+  if (/uncensor|role-play|heretic/.test(m)) return "uncensored";
+  if (/reason|r1|think|o4|magistral|deepseek-reasoner/.test(m)) return "reason";
+  if (/mini|fast|flash|lite|small|8b|20b|instant|ultrafast/.test(m)) return "flash";
+  if (/pro|large|235b|120b|70b|glm-5|opus|sonnet|gpt-5/.test(m)) return "pro";
+  if (/ultra|max|480b|397b|405b/.test(m)) return "ultra";
+  if (/llama3\.2|qwen2\.5|phi4|gemma3|localhost|ollama/.test(m)) return "device";
+  return "flash";
+}
+
+/** Human-friendly company label for a model id (used everywhere in the UI). */
 export function prettyModel(model: string | undefined | null): string {
   const m = (model ?? "").trim();
-  if (!m) return "—";
-  if (m === COARENA_DEFAULT_MODEL) return "VisaHOBe Flash";
-  if (/^bu-4\.0-mini$/i.test(m)) return "BU 4.0 Mini";
-  if (/^bu-4\.0-pro$/i.test(m)) return "BU 4.0 Pro";
-  if (/^bu-4\.0$/i.test(m)) return "BU 4.0";
-  if (/^bu-ultrafast$/i.test(m)) return "BU Ultrafast";
-  if (/^gpt-6-luna$/i.test(m)) return "GPT-6 Luna";
-  if (/^llama-3\.3-70b$/i.test(m)) return "Llama 3.3 70B";
-  if (/^claude-fable-5-1$/i.test(m)) return "Claude Fable 5.1";
-  if (/deepseek-v4\.1-flash/i.test(m)) return "DeepSeek Flash";
-  return m.length > 24 ? `${m.slice(0, 22)}…` : m;
+  if (!m) return BRAND_TIERS.flash;
+  if (/^bu-4\.0-pro$/i.test(m)) return BRAND_TIERS.pro;
+  if (/^bu-4\.0-mini$/i.test(m)) return BRAND_TIERS.flash;
+  if (/^bu-4\.0$/i.test(m)) return BRAND_TIERS.pro;
+  if (/^bu-ultrafast$/i.test(m)) return BRAND_TIERS.ultra;
+  return BRAND_TIERS[brandTier(m)];
 }
 
 export const COARENA_MODEL_ENDPOINT = `${COARENA_API_BASE}/models`;

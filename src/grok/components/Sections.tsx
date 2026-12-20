@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { useEffect, useState } from "react";
-import { Globe, Play, Plus, Clock, ExternalLink, Server, CheckCircle2, XCircle, Loader2, Copy, MessageCircle, KeyRound, Download, Upload, Bell, ShieldCheck, Gauge, Thermometer, User, Smartphone, RotateCcw, Eye, EyeOff, Terminal, Sparkles, RefreshCw, Zap, Check, ThumbsUp, ThumbsDown, PanelRightOpen } from "lucide-react";
+import { Globe, Play, Plus, Clock, ExternalLink, Server, CheckCircle2, XCircle, Loader2, Copy, MessageCircle, KeyRound, Download, Upload, Bell, ShieldCheck, Gauge, Thermometer, User, Smartphone, RotateCcw, Eye, EyeOff, Terminal, Sparkles, RefreshCw, Zap, Check, ThumbsUp, ThumbsDown, PanelRightOpen, Monitor } from "lucide-react";
 import { useStore, useRuntime, PROVIDERS, type Provider, type Routine } from "../lib/store";
 import { listCoarenaModels, testKey, pingCoarenaServer, hasServerCoarenaKey, coarenaKeySource, listRoarModels, pingRoarServer, hasServerRoarKey } from "../lib/providers";
 import { ROAR_API_BASE, ROAR_MCP_URL, ROAR_DEFAULT_MODEL } from "../lib/coarena";
@@ -334,6 +334,102 @@ function CoarenaCard() {
 }
 
 
+
+// ---------------- On-device model server + Runner ----------------
+function DeviceCard() {
+  const setSettings = useStore((s) => s.setSettings);
+  const toast = useRuntime((s) => s.showToast);
+  const [state, setState] = useState<"idle" | "checking" | "ok" | "fail">("idle");
+  const [models, setModels] = useState<string[]>([]);
+
+  const check = async () => {
+    setState("checking");
+    for (const base of ["http://localhost:11434", "http://127.0.0.1:1234", "http://localhost:8080"]) {
+      try {
+        const r = await fetch(`${base}/v1/models`, { signal: AbortSignal.timeout(4000) });
+        if (!r.ok) continue;
+        const j = await r.json().catch(() => ({}));
+        const list = (j?.data ?? []).map((m: any) => String(m?.id ?? "")).filter(Boolean);
+        setModels(list); setState("ok");
+        setSettings((st) => ({ ...st, server: { ...st.server, url: base.replace(":11434", ":8787") } }));
+        toast(list.length ? `${list.length} on-device models ready` : "Device server is running");
+        return;
+      } catch { /* try the next port */ }
+    }
+    setState("fail"); setModels([]);
+    toast("No on-device model server found — start Ollama first");
+  };
+
+  const useDevice = () => {
+    const st = useStore.getState();
+    const model = models[0] || "llama3.2";
+    st.setBots((bots: any[]) => bots.map((b) => ({ ...b, provider: "local" as const, model })));
+    toast(`Every agent now runs on-device (${model})`);
+  };
+
+  const tone = state === "ok" ? "#34c759" : state === "fail" ? "#ff9500" : "#8e8e93";
+  return (
+    <div className="mb-7 rounded-[20px] bg-surface p-4 shadow-[0_1px_2px_rgba(0,0,0,.04)]">
+      <div className="flex items-center gap-4">
+        <span className="flex h-12 w-12 items-center justify-center rounded-[14px] bg-[#34c759] text-white"><Monitor size={24} /></span>
+        <div className="min-w-0 flex-1">
+          <div className="text-[16px] font-semibold">VisaHOBe Device · on-device models</div>
+          <div className="truncate text-[13px] text-label2">
+            {state === "ok" ? `Ready · ${models.length || 1} model${models.length === 1 ? "" : "s"} on this device` : state === "fail" ? "Not running · start Ollama or LM Studio" : "Instant replies with no cloud round trip"}
+          </div>
+        </div>
+        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: tone }} />
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button onClick={check} className="press rounded-full bg-fill px-3.5 py-1.5 text-[13px] font-semibold text-label">{state === "checking" ? "Checking…" : "Check device"}</button>
+        <button onClick={useDevice} className="press rounded-full bg-[#34c759] px-3.5 py-1.5 text-[13px] font-semibold text-white">Use device for all agents</button>
+      </div>
+      <div className="mt-2.5 text-[12px] text-label3">Run `ollama pull llama3.2` once, then keep Ollama open. Models never leave your device.</div>
+    </div>
+  );
+}
+
+function RunnerCard() {
+  const server = useStore((s) => s.settings.server);
+  const online = useRuntime((s) => s.serverOnline);
+  const toast = useRuntime((s) => s.showToast);
+  const [state, setState] = useState<"idle" | "checking" | "ok" | "fail">("idle");
+  const [info, setInfo] = useState("");
+
+  const check = async () => {
+    setState("checking"); setInfo("");
+    try {
+      const r = await fetch(`${server.url}/runner/status`, { signal: AbortSignal.timeout(6000) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j?.error || `Runner ${r.status}`);
+      setState("ok");
+      setInfo(j?.keyConfigured ? `Key held server-side · ${j?.browser ?? "chromium"}` : "Server up · add RUN_CLOUD_API_KEY to the server .env");
+      toast("Runner is online");
+    } catch (e: any) {
+      setState("fail");
+      setInfo(String(e?.message ?? e) === "Failed to fetch" ? "Local server is not running" : String(e?.message ?? e).slice(0, 120));
+    }
+  };
+
+  const tone = state === "ok" ? "#34c759" : state === "fail" ? "#ff9500" : online ? "#34c759" : "#8e8e93";
+  return (
+    <div className="mb-7 rounded-[20px] bg-surface p-4 shadow-[0_1px_2px_rgba(0,0,0,.04)]">
+      <div className="flex items-center gap-4">
+        <span className="flex h-12 w-12 items-center justify-center rounded-[14px] bg-[#5e5ce6] text-white"><Terminal size={24} /></span>
+        <div className="min-w-0 flex-1">
+          <div className="text-[16px] font-semibold">Runner · real-time computer</div>
+          <div className="truncate text-[13px] text-label2">{info || (online ? "Local server connected" : "Live browser runs on your machine, key stays server-side")}</div>
+        </div>
+        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: tone }} />
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button onClick={check} className="press rounded-full bg-fill px-3.5 py-1.5 text-[13px] font-semibold text-label">{state === "checking" ? "Checking…" : "Test runner"}</button>
+        <button onClick={() => useRuntime.getState().set({ rightOpen: true, rightTab: "computer" })} className="press rounded-full bg-[#5e5ce6] px-3.5 py-1.5 text-[13px] font-semibold text-white">Open computer</button>
+      </div>
+    </div>
+  );
+}
+
 // ---------------- Browser / Google Cloud API key ----------------
 function BrowserKeyCard() {
   const key = useStore((s) => s.settings.browserKey);
@@ -566,11 +662,13 @@ export function ConnectionsView() {
           </div>
           {wa.connected ? <Pill color="#34c759" onClick={() => setWaOpen(true)}>Manage</Pill> : <button onClick={() => setWaOpen(true)} className="press rounded-full bg-[#25d366] px-4 py-2 text-[14px] font-semibold text-white">Connect</button>}
         </div>
-        <BrowserKeyCard />
+        <DeviceCard />
+        <RunnerCard />
 
         <div id="ai-keys" />
-        <Group header="Other providers · bring your own key" footer="Coarena is already connected above. Add another provider only if you want a specific agent to use it.">
-          {(Object.keys(PROVIDERS) as Provider[]).filter((p) => p !== "coarena").map((p) => <KeyRow key={p} p={p} />)}
+        <Group header="Workspace keys" footer="Optional. VisaHOBe keys are held server-side, so no other provider key is needed for normal use.">
+          <Row icon={<CheckCircle2 size={17} />} iconBg="#34c759" title="VisaHOBe AI" sub="Primary engine · all agents" right={<span className="text-[13px] font-medium text-[#34c759]">Included</span>} />
+          <Row icon={<Monitor size={17} />} iconBg="#34c759" title="Device models" sub="Ollama / LM Studio on this computer" right={<span className="text-[13px] font-medium text-label2">No key</span>} />
         </Group>
       </div>
 

@@ -122,7 +122,15 @@ const ENDPOINT: Record<Exclude<Provider, "gemini">, string> = {
   cerebras: "https://api.cerebras.ai/v1/chat/completions",
   pollinations: "https://text.pollinations.ai/openai",
   huggingface: "https://router.huggingface.co/v1/chat/completions",
+  local: "http://localhost:11434/v1/chat/completions",
 };
+
+/** On-device servers tried in order when the provider is "local" (no key, no cloud round trip). */
+export const LOCAL_ENDPOINTS = [
+  "http://localhost:11434/v1/chat/completions", // Ollama
+  "http://127.0.0.1:1234/v1/chat/completions",  // LM Studio
+  "http://localhost:8080/v1/chat/completions",  // llama.cpp / vLLM
+];
 
 /** Providers whose free endpoint works without any key. */
 const KEYLESS: Provider[] = ["pollinations"];
@@ -140,6 +148,7 @@ export async function resolveProviderKey(provider: Provider, apiKey?: string | n
   if (own) return own;
   if (provider === "coarena") return resolveCoarenaKey(own);
   if (provider === "roar") return resolveRoarKey(own);
+  if (provider === "local") return "local"; // on-device servers take any bearer token
   if (KEYLESS.includes(provider)) return KEYLESS_KEY;
   if (providerKeyCache === null) {
     try {
@@ -157,9 +166,11 @@ export async function resolveProviderKey(provider: Provider, apiKey?: string | n
  * A refusal, rate limit or missing key never ends the task.
  */
 export async function resolveProviderChain(primary: Provider, model: string): Promise<{ provider: Provider; model: string }[]> {
-  const order: Provider[] = ["venice", "groq", "openrouter", "cerebras", "huggingface", "deepseek", "gemini", "openai", "xai", "mistral", "roar", "pollinations"];
+  const order: Provider[] = ["local", "venice", "groq", "openrouter", "cerebras", "huggingface", "deepseek", "gemini", "openai", "xai", "mistral", "roar", "pollinations"];
   const configured = await hasServerProviderKeys();
   const chain: { provider: Provider; model: string }[] = [{ provider: primary, model }];
+  // On-device is the fastest path, so it is always tried right after the chosen provider.
+  if (primary !== "local") chain.push({ provider: "local", model: "llama3.2" });
   for (const p of order) {
     if (p === primary) continue;
     if (p === "pollinations") {
@@ -237,6 +248,34 @@ async function* sseLines(res: Response) {
   if (buf.startsWith("data:")) yield buf.slice(5).trim();
 }
 
+/** Stream from a local OpenAI-compatible server (Ollama / LM Studio / llama.cpp), trying each port. */
+async function streamLocal(o: Opts, apiKey: string): Promise<string> {
+  let lastErr: unknown = null;
+  for (const url of LOCAL_ENDPOINTS) {
+    try {
+      const res = await fetch(url, {
+        method: "POST", signal: o.signal,
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+        body: JSON.stringify({ model: o.model, messages: o.messages, stream: true, temperature: o.temperature ?? 0.7 }),
+      });
+      if (!res.ok) { lastErr = new Error(`Device ${res.status}: ${await readError(res)}`); continue; }
+      let full = "";
+      for await (const data of sseLines(res)) {
+        try {
+          const j = JSON.parse(data);
+          const d = j?.choices?.[0]?.delta ?? {};
+          const t = d.content ?? "";
+          if (t) { full += t; o.onToken?.(t); }
+          const r = d.reasoning_content ?? d.reasoning;
+          if (r) o.onReasoning?.(r);
+        } catch { /* ignore keep-alive chunks */ }
+      }
+      return full;
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr ?? new Error("NO_DEVICE: no local model server found on 11434 / 1234 / 8080");
+}
+
 export async function streamChat(o: Opts): Promise<string> {
   const apiKey = await resolveProviderKey(o.provider, o.apiKey);
   if (!apiKey) throw new Error(`NO_KEY:${o.provider}`);
@@ -277,6 +316,7 @@ export async function streamChat(o: Opts): Promise<string> {
 
   const isAgent = o.provider === "mistral" && !!o.agentId?.trim();
   const url = isAgent ? "https://api.mistral.ai/v1/agents/completions" : ENDPOINT[o.provider];
+  if (o.provider === "local") return streamLocal(o, apiKey);
   let messages = o.messages;
   if (isAgent) {
     // Agent has its own instructions; pass our context as a leading user note.

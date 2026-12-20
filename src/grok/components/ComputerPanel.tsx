@@ -30,6 +30,7 @@ export function LiveScreen({ botId, interactive = false, fill = false }: { botId
   const [ripple, setRipple] = useState<{ x: number; y: number; k: number } | null>(null);
   const [imgOk, setImgOk] = useState(true);
   const [now, setNow] = useState(new Date());
+  const [full, setFull] = useState(false);
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 30000); return () => clearInterval(t); }, []);
 
   const last = sessions.find((s) => !botId || s.botId === botId);
@@ -49,8 +50,8 @@ export function LiveScreen({ botId, interactive = false, fill = false }: { botId
     setRipple({ x, y, k: Date.now() }); takeover("mouse", { x, y });
   };
 
-  return (
-    <div className={cn("flex flex-col overflow-hidden rounded-[18px] border border-sep bg-surface shadow-[0_8px_30px_rgba(0,0,0,.08)]", fill && "h-full")}>
+  const card = (
+    <div className={cn("flex flex-col overflow-hidden rounded-[18px] border border-sep bg-surface shadow-[0_8px_30px_rgba(0,0,0,.08)]", (fill || full) && "h-full")}>
       <div className="flex h-10 shrink-0 items-center gap-2 bg-grouped/80 px-3 shadow-[inset_0_-0.5px_0_var(--sep)]">
         <div className="flex gap-1.5"><span className="h-3 w-3 rounded-full bg-[#ff5f57]" /><span className="h-3 w-3 rounded-full bg-[#febc2e]" /><span className="h-3 w-3 rounded-full bg-[#28c840]" /></div>
         <form onSubmit={(e) => { e.preventDefault(); if (addr.trim()) quickBrowse(addr.trim(), botId); }} className="mx-1 flex h-6 min-w-0 flex-1 items-center gap-1.5 rounded-md bg-surface px-2 text-[12px] shadow-[0_0_0_0.5px_var(--sep)]">
@@ -59,8 +60,9 @@ export function LiveScreen({ botId, interactive = false, fill = false }: { botId
             : <span className="truncate text-label">{host || "about:blank"}</span>}
         </form>
         {cur && <button onClick={() => window.open(cur.url, "_blank")} className="press text-label2 hover:text-label"><ExternalLink size={14} /></button>}
+        <button onClick={() => setFull((v) => !v)} title={full ? "Close full screen" : "Open full screen"} className="press text-label2 hover:text-label">{full ? <X size={14} /> : <Maximize2 size={14} />}</button>
       </div>
-      <div onClick={click} className={cn("relative overflow-hidden bg-grouped", fill ? "min-h-0 flex-1" : "aspect-[16/10]", cur?.loading && "scanline", interactive && online && cur && "cursor-crosshair")}>
+      <div onClick={click} className={cn("relative overflow-hidden bg-grouped", (fill || full) ? "min-h-0 flex-1" : "aspect-[16/10]", cur?.loading && "scanline", interactive && online && cur && "cursor-crosshair")}>
         {cur?.screenshot && imgOk ? (
           <img key={cur.screenshot.slice(-48)} src={cur.screenshot} alt="Live computer" draggable={false} onError={() => setImgOk(false)} className="fade-in h-full w-full select-none object-cover object-top" />
         ) : cur ? (
@@ -90,6 +92,20 @@ export function LiveScreen({ botId, interactive = false, fill = false }: { botId
         <span className="ml-auto shrink-0 text-label3">{online ? "Playwright · live" : "Cloud preview"}</span>
       </div>
     </div>
+  );
+
+  if (!full) return card;
+  return createPortal(
+    <div className="fixed inset-0 z-[95] flex flex-col bg-black/55 p-3 backdrop-blur-sm md:p-6" onClick={() => setFull(false)}>
+      <div className="mx-auto flex h-full w-full max-w-[1240px] flex-col" onClick={(e) => e.stopPropagation()}>
+        <div className="mb-2 flex items-center justify-between text-white">
+          <span className="text-[14px] font-semibold">VisaHOBe computer · full screen</span>
+          <button onClick={() => setFull(false)} className="press flex h-9 w-9 items-center justify-center rounded-full bg-white/15"><X size={16} /></button>
+        </div>
+        <div className="min-h-0 flex-1">{card}</div>
+      </div>
+    </div>,
+    document.body,
   );
 }
 

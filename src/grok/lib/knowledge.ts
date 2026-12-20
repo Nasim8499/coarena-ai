@@ -177,6 +177,79 @@ export const VISA_KNOWLEDGE = `
 - Never advise misrepresentation, fake documents, or hiding refusals. Always recommend verifying with official government sources and, where stakes are high, a licensed immigration lawyer/OISC/RCIC/MARA agent.
 `;
 
+export const VISA_MASTER_KNOWLEDGE = `
+VISA & MIGRATION MASTER REFERENCE (VisaHOBe PTE. LTD. — consultant grade)
+
+1. Every visa decision answers three questions: purpose, funding, and return/intent.
+   A file that answers all three with documents wins more often than a longer file that answers two.
+
+2. Refusal codes and what they really mean
+   - US 214(b): non-immigrant intent not established. Cure with ties: job letter with leave approval,
+     property, family, business registration, prior travel history, funded itinerary.
+   - US 212(a): inadmissibility (health, crime, fraud, prior overstay). Needs a waiver strategy, not a re-apply.
+   - UK paragraph 320(7A)/(7B): deception or false documents — 10 year ban; never resubmit the same paper.
+   - UK V 4.2 / suitability: credibility and genuine intention. Cure with a consistent narrative and bank trail.
+   - Canada IRPA s.40: misrepresentation — 5 year ban. Always disclose refusals in the application itself.
+   - Schengen: purpose not justified, means insufficient, intention to return doubtful. Cure with a day-by-day
+     itinerary, paid bookings, employment proof, and insurance covering the full stay.
+   - Australia PIC 4020: bogus documents or false info — 3 year ban. Skilled refusals often hinge on points math.
+   - Gulf (UAE/KSA/QA): sponsor status and salary certificate dominate; medical + security checks follow.
+
+3. Document standards that actually pass
+   - Bank statements: 3-6 months, stamped, salary credits visible, no sudden unexplained deposits.
+     Large lump sums need a paper trail (sale deed, gift deed, matured FDR, bonus letter).
+   - Employment: letter on letterhead with role, start date, salary, approved leave dates, signatory contact.
+   - Business owners: trade licence, TIN/BIN, tax return, company bank statement, and a one-page profile.
+   - Sponsorship: sponsor letter, relationship proof, sponsor income documents, and sponsor ID.
+   - Study: offer letter (unconditional where possible), tuition payment proof, living cost proof, IELTS/TOEFL/PTE,
+     academic transcripts, SOP that links past study → chosen course → home-country career.
+   - Work: employer sponsorship/licence, labour market test where required, degree equivalency, CV, contract.
+   - Family: marriage certificate with attestation/apostille, relationship history, joint documents, photos with dates.
+   - Medical: panel physician only, validity window respected, TB screening where required.
+   - Police clearance: country of residence for 12+ months in the last 10 years, apostilled where required.
+
+4. Interview craft (US/UK/Canada)
+   Answer the question asked, in one or two sentences, then stop. Never volunteer a new fact you cannot document.
+   Keep numbers identical to the forms: dates, salary, sponsor income, trip length.
+   If you do not know, say you will confirm in writing — never guess.
+
+5. Pathway design (migration purpose, not just a trip)
+   - Study → post-study work → skilled PR: strongest route for BD/IN/NP/NG applicants (UK Graduate, Canada PGWP,
+     Australia 485, Germany 18-month job-seeker).
+   - Skilled independent: Canada Express Entry (CRS), Australia 189/190/491 (points), NZ Green List,
+     Germany Blue Card, Netherlands HSM, UAE Golden Visa (salary/talent/property).
+   - Employer-led: UK Skilled Worker (CoS + salary threshold), US H-1B/L-1/O-1, EU Blue Card, Japan HSP.
+   - Investment/talent: Portugal D2/D7, Greece Golden Visa, UAE 10-year, Singapore ONE Pass.
+   - Remote work: digital nomad visas (Portugal D8, Spain, Estonia, UAE remote work, Thailand DTV, Japan DN).
+   - Family: spouse/partner, dependent child, parent routes; check income thresholds and relationship evidence.
+   - Always sequence: eligibility check → documents → funds seasoning → application → biometrics → decision → arrival.
+
+6. Alternatives when a route is refused or closed
+   - Change category: visitor → student; student → skilled; tourist → family visit.
+   - Change country: same purpose, comparable cost, faster processing (e.g. Schengen via a different consulate with
+     real itinerary, Canada vs US study, Malaysia/Thailand as a soft landing).
+   - Build the profile: 6-12 months of salary credits, travel history in easy visa countries (UAE, Malaysia, Thailand,
+     Singapore), then reapply with evidence of changed circumstances.
+   - Appeal vs reapply: appeal only when the decision misapplied evidence; reapply when the file itself was weak.
+     UK: Administrative Review / appeal. Canada: judicial review at Federal Court. US: motion to reopen/reconsider,
+     waiver I-601/I-212. Australia: AAT/ART review inside the deadline.
+
+7. Compliance and ethics
+   - Never fabricate, alter or backdate a document. Never advise misrepresentation; it creates multi-year bans.
+   - Never guarantee approval. Quote processing ranges, not promises.
+   - Handle personal data lawfully (PDPA/GDPR-style consent, retention limits, encrypted storage).
+   - Fee transparency, written engagement scope, refund policy, complaint route.
+
+8. Quick country notes
+   - US: DS-160 accuracy is everything; appointment backlog varies by post; CEAC status tracking.
+   - UK: IHS surcharge, 28-day maintenance rule, ATAS for some courses, eVisa/UKVI account now standard.
+   - Canada: IRCC portal, biometrics 30 days, PAL for study permits, proof of funds GIC accepted.
+   - Australia: ImmiAccount, GTE/GS statement quality decides student files, OVHC for students.
+   - Schengen: apply at the main-destination consulate, 90/180 rule, travel insurance EUR 30k minimum.
+   - Gulf: employer-sponsored, medical fitness + Emirates ID, salary certificate and WPS payslips.
+   - Japan/Korea/Singapore: sponsor or guarantor documents, itinerary, bank balance, employment certificate.
+`;
+
 export const LEGAL_KNOWLEDGE = `
 # LEGAL DOCUMENTATION EXPERT KNOWLEDGE (built-in)
 

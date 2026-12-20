@@ -28,6 +28,18 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const PORT = Number(process.env.PORT || 8787);
+
+/** Minimal .env reader: the runner key stays on this machine, never in the public bundle. */
+function loadEnv() {
+  try {
+    const txt = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", ".env"), "utf8");
+    for (const line of txt.split(/\r?\n/)) {
+      const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/i);
+      if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^["']|["']$/g, "");
+    }
+  } catch { /* no .env — fine */ }
+}
+loadEnv();
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 const json = (res, code, payload) => {
@@ -95,6 +107,16 @@ async function snapshot() {
 }
 
 const handle = {
+  "runner/status": async () => {
+    const key = String(process.env.RUN_CLOUD_API_KEY || "").trim();
+    return {
+      ok: true,
+      keyConfigured: !!key,
+      keyMasked: key ? `${key.slice(0, 8)}…${key.slice(-4)}` : "",
+      browser: "chromium",
+      endpoints: Object.keys(handle).filter((k) => k.startsWith("browser/")).length,
+    };
+  },
   "browser/goto": async ({ url }) => {
     const p = await getPage();
     await p.goto(normUrl(url), { waitUntil: "domcontentloaded", timeout: 25000 });

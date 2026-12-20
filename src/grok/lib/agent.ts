@@ -344,6 +344,10 @@ export async function runBot(botId: string, userText: string, opt: { routine?: s
         pdf: `Generated PDF · ${a.title}`, whatsapp: "Sent to WhatsApp", remember: `Saved to Brain · ${a.title}`, ask_bot: `Asked ${a.bot}`,
       }[call.name];
       addStep({ id: sid, tool: call.name, label, note: call.before || undefined, status: "running" });
+      // Any browser work opens the computer panel automatically, so the live preview is always visible.
+      if (call.name === "search" || call.name === "browse" || call.name === "click" || call.name === "type") {
+        R().set({ rightOpen: true, rightTab: "computer", browserMin: false });
+      }
       let result = "";
       // Legal terms, OTPs, captchas, payments and final submits ALWAYS pause for a human,
       // even when "Ask before actions" is switched off in Settings.

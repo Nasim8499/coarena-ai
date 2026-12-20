@@ -328,12 +328,12 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
       {/* Model switcher */}
       <Sheet open={modelOpen} onClose={() => setModelOpen(false)} title="Model">
         <div className="p-4">
-          {(Object.keys(PROVIDERS) as Provider[]).map((p) => {
+          {((["coarena", "local", "roar"] as Provider[]).filter((p) => p !== "roar" || !!keys.roar || roarServerKey)).map((p) => {
             const list = p === "coarena" ? (models.length ? models : PROVIDERS[p].models) : p === "roar" ? (roarModels.length ? roarModels : PROVIDERS[p].models) : PROVIDERS[p].models;
             return (
               <div key={p} className="mb-4">
                 <div className="mb-1.5 flex items-center gap-2 px-2 text-[13px] uppercase text-label2">
-                  {p === "coarena" ? "VisaHOBe AI" : PROVIDERS[p].label}
+                  {p === "coarena" ? "VisaHOBe AI" : p === "local" ? "VisaHOBe Device · on-device" : PROVIDERS[p].label}
                   {p === "coarena" && <span className="rounded-full bg-[#0a84ff]/12 px-1.5 py-px text-[10px] font-bold normal-case tracking-wide text-[#0a84ff]">DEFAULT</span>}
                   {p === "pollinations" && <span className="normal-case text-[#34c759]">· no key needed</span>}
                   {p !== "pollinations" && !keys[p] && !(p === "coarena" && serverKey) && !(p === "roar" && roarServerKey) && !serverProviders[p] && <span className="normal-case text-[#ff9500]">· no key</span>}
@@ -356,7 +356,7 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
                 <div className="overflow-hidden rounded-[14px] bg-surface">
                   {list.map((m) => (
                     <button key={m} onClick={() => { updateBot(botId, { provider: p, model: m }); setModelOpen(false); }} className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-[15px] shadow-[inset_0_-0.5px_0_var(--sep)] last:shadow-none active:bg-fill">
-                      <span className="truncate">{m}</span>
+                      <span className="truncate">{prettyModel(m)}</span>
                       {bot.provider === p && bot.model === m && <span className="shrink-0 text-[#007aff]">✓</span>}
                     </button>
                   ))}

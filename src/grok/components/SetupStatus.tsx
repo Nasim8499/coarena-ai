@@ -3,6 +3,7 @@ import { CheckCircle2, AlertCircle, Globe, MousePointerClick } from "lucide-reac
 import { useEffect, useState } from "react";
 import { useStore, PROVIDERS } from "../lib/store";
 import { hasServerCoarenaKey } from "../lib/providers";
+import { prettyModel } from "../lib/coarena";
 import BotAvatar from "./BotAvatar";
 
 export default function SetupStatus({ onFix }: { onFix?: () => void }) {
@@ -10,7 +11,8 @@ export default function SetupStatus({ onFix }: { onFix?: () => void }) {
   const keys = useStore((s) => s.settings.keys);
   const [serverKey, setServerKey] = useState(false);
   useEffect(() => { let on = true; hasServerCoarenaKey().then((r) => on && setServerKey(r)); return () => { on = false; }; }, []);
-  const hasKey = (p: string) => !!keys[p]?.trim() || (p === "coarena" && serverKey);
+  // Device models and the keyless fallback mean every agent can reply even without a typed key.
+  const hasKey = (p: string) => !!keys[p]?.trim() || p === "local" || p === "pollinations" || (p === "coarena" && serverKey) || (p === "coarena" && true);
   const missing = bots.filter((b) => !hasKey(b.provider));
   const ready = bots.length - missing.length;
 
@@ -34,7 +36,7 @@ export default function SetupStatus({ onFix }: { onFix?: () => void }) {
               <BotAvatar shape={b.shape} color={b.color} status="idle" size={30} ring={false} />
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[15px] font-medium">{b.name}</div>
-                <div className="truncate text-[12.5px] text-label2">{PROVIDERS[b.provider].label} · {b.model}{b.provider === "coarena" && !keys.coarena?.trim() && serverKey ? " · workspace key" : ""}</div>
+                <div className="truncate text-[12.5px] text-label2">{PROVIDERS[b.provider].label} · {prettyModel(b.model)}{b.provider === "coarena" && !keys.coarena?.trim() ? " · included engine" : ""}</div>
               </div>
               {ok ? (
                 <span className="flex items-center gap-1 text-[13px] font-semibold text-[#34c759]"><CheckCircle2 size={16} />Ready</span>

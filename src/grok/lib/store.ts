@@ -1,16 +1,17 @@
 // @ts-nocheck
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { VISA_KNOWLEDGE, LEGAL_KNOWLEDGE, PDF_KNOWLEDGE, GROK_HARNESS_KNOWLEDGE, BASE44_KNOWLEDGE, BROWSER_AGENT_KNOWLEDGE, SKILLS_KNOWLEDGE, VENICE_KNOWLEDGE, FREE_MODELS_KNOWLEDGE, PDF_IMAGE_MASTERY, BROWSER_USE_SKILLS_KNOWLEDGE } from "./knowledge";
+import { VISA_MASTER_KNOWLEDGE, VISA_KNOWLEDGE, LEGAL_KNOWLEDGE, PDF_KNOWLEDGE, GROK_HARNESS_KNOWLEDGE, BASE44_KNOWLEDGE, BROWSER_AGENT_KNOWLEDGE, SKILLS_KNOWLEDGE, VENICE_KNOWLEDGE, FREE_MODELS_KNOWLEDGE, PDF_IMAGE_MASTERY, BROWSER_USE_SKILLS_KNOWLEDGE } from "./knowledge";
 import { COARENA_API_KEY, COARENA_DEFAULT_MODEL, COARENA_FALLBACK_MODELS, ROAR_FALLBACK_MODELS } from "./coarena";
 
-export type Provider = "coarena" | "roar" | "xai" | "openai" | "deepseek" | "mistral" | "gemini" | "venice" | "openrouter" | "groq" | "cerebras" | "pollinations" | "huggingface";
+export type Provider = "coarena" | "local" | "roar" | "xai" | "openai" | "deepseek" | "mistral" | "gemini" | "venice" | "openrouter" | "groq" | "cerebras" | "pollinations" | "huggingface";
 export type BotStatus = "idle" | "working" | "waiting" | "done" | "error";
 export type Shape = "circle" | "squircle" | "triangle" | "hex" | "diamond" | "blob" | "pill" | "star";
 export type ToolName = "search" | "browse" | "click" | "type" | "pdf" | "whatsapp" | "remember" | "ask_bot";
 
 export const PROVIDERS: Record<Provider, { label: string; color: string; models: string[]; keyUrl: string; keyHint: string; default?: boolean }> = {
   coarena: { label: "VisaHOBe", color: "#0a84ff", models: COARENA_FALLBACK_MODELS, keyUrl: "https://coarena.ai", keyHint: "coa_…", default: true },
+  local: { label: "VisaHOBe Device", color: "#34c759", models: ["llama3.2", "qwen2.5", "phi4", "mistral", "gemma3", "deepseek-r1:8b"], keyUrl: "https://ollama.com/download", keyHint: "http://localhost:11434/v1" },
   roar: { label: "Roar AI", color: "#ff6b35", models: ROAR_FALLBACK_MODELS, keyUrl: "https://roar-ai.com/docs/api#description/introduction", keyHint: "roar_…" },
   xai: { label: "Grok · xAI", color: "#111111", models: ["grok-4", "grok-4-fast", "grok-3", "grok-3-mini", "grok-code-fast-1"], keyUrl: "https://console.x.ai", keyHint: "xai-…" },
   openai: { label: "OpenAI", color: "#10a37f", models: ["gpt-4o-mini", "gpt-4o", "gpt-4.1", "gpt-4.1-mini", "gpt-5", "gpt-5-mini", "o4-mini"], keyUrl: "https://platform.openai.com/api-keys", keyHint: "sk-…" },
@@ -26,7 +27,7 @@ export const PROVIDERS: Record<Provider, { label: string; color: string; models:
 };
 
 /** All providers that speak the OpenAI-compatible chat-completions dialect. */
-export const OPENAI_COMPATIBLE: Provider[] = ["coarena", "roar", "xai", "openai", "deepseek", "mistral", "venice", "openrouter", "groq", "cerebras", "pollinations", "huggingface"];
+export const OPENAI_COMPATIBLE: Provider[] = ["coarena", "local", "roar", "xai", "openai", "deepseek", "mistral", "venice", "openrouter", "groq", "cerebras", "pollinations", "huggingface"];
 
 /** Providers that need no key at all (keyless free endpoints). */
 export const KEYLESS_PROVIDERS: Provider[] = ["pollinations"];
@@ -141,6 +142,7 @@ const DEFAULT_BOTS: Bot[] = [
 const SEED_DOCS: BrainDoc[] = [
   { id: "k-lang", title: "ভাষা পছন্দ · Always reply in Bangla", content: "The user's permanent preference: every reply must be written in natural, fluent, native Bangla (বাংলা). Keep technical terms, code, URLs, visa codes and proper nouns in original form where natural.", source: "Built-in", createdAt: Date.now(), pinned: true },
   { id: "k-grok", title: "How Coarena agents work", content: GROK_HARNESS_KNOWLEDGE.trim(), source: "Built-in", createdAt: Date.now() },
+  { id: "k-visa-master", title: "Visa & migration master reference", content: VISA_MASTER_KNOWLEDGE.trim(), source: "Built-in", createdAt: Date.now() },
   { id: "k-visa", title: "Visa refusal knowledge", content: VISA_KNOWLEDGE.trim(), source: "Built-in", createdAt: Date.now() },
   { id: "k-legal", title: "Legal drafting handbook", content: LEGAL_KNOWLEDGE.trim(), source: "Built-in", createdAt: Date.now() },
   { id: "k-skills", title: "Agent skills (skills.md)", content: SKILLS_KNOWLEDGE.trim(), source: "Built-in", createdAt: Date.now() },
@@ -151,7 +153,7 @@ const SEED_DOCS: BrainDoc[] = [
 ];
 
 export const KNOWLEDGE: Record<string, string> = {
-  grok: GROK_HARNESS_KNOWLEDGE, visa: VISA_KNOWLEDGE, legal: LEGAL_KNOWLEDGE, pdf: PDF_KNOWLEDGE, base44: BASE44_KNOWLEDGE, browser: BROWSER_AGENT_KNOWLEDGE,
+  grok: GROK_HARNESS_KNOWLEDGE, visa: VISA_KNOWLEDGE, visaMaster: VISA_MASTER_KNOWLEDGE, legal: LEGAL_KNOWLEDGE, pdf: PDF_KNOWLEDGE, base44: BASE44_KNOWLEDGE, browser: BROWSER_AGENT_KNOWLEDGE,
   skills: SKILLS_KNOWLEDGE, venice: VENICE_KNOWLEDGE, freemodels: FREE_MODELS_KNOWLEDGE, pdfmaster: PDF_IMAGE_MASTERY, browserskills: BROWSER_USE_SKILLS_KNOWLEDGE,
   /** Everything the single Coarena agent needs, in one block. */
   coarena: [GROK_HARNESS_KNOWLEDGE, SKILLS_KNOWLEDGE, VENICE_KNOWLEDGE, FREE_MODELS_KNOWLEDGE, PDF_IMAGE_MASTERY, BROWSER_USE_SKILLS_KNOWLEDGE, BROWSER_AGENT_KNOWLEDGE].join("\n\n"),
