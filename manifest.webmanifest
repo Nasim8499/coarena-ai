@@ -1,0 +1,98 @@
+{
+  "name": "Coarena \u2014 AI Agent Workspace",
+  "short_name": "Coarena",
+  "description": "A real AI agent workspace: chat with agents that browse the web, build documents, run automations and remember what matters. Powered by the Coarena Free Model API.",
+  "id": "/coarena-ai",
+  "start_url": "/coarena-ai/",
+  "scope": "/coarena-ai/",
+  "display": "standalone",
+  "display_override": [
+    "window-controls-overlay",
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "background_color": "#eef1f8",
+  "theme_color": "#eef1f8",
+  "categories": [
+    "productivity",
+    "business",
+    "utilities"
+  ],
+  "prefer_related_applications": false,
+  "launch_handler": {
+    "client_mode": "focus-existing"
+  },
+  "icons": [
+    {
+      "src": "/coarena-ai/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/coarena-ai/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/coarena-ai/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/coarena-ai/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "New chat",
+      "short_name": "New chat",
+      "url": "/coarena-ai/?section=agents",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Computer & Browser",
+      "short_name": "Browser",
+      "url": "/coarena-ai/?section=browser",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Brain",
+      "short_name": "Brain",
+      "url": "/coarena-ai/?section=brain",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Automations",
+      "short_name": "Automations",
+      "url": "/coarena-ai/?section=automations",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
+}
