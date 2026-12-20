@@ -6,6 +6,7 @@ import { ChevronRight, Globe, Search, MousePointerClick, Keyboard, FileText, Mes
 import type { Bot, Message, Step } from "../lib/store";
 import { useRuntime, useStore, PROVIDERS } from "../lib/store";
 import { resolveApproval, visibleText } from "../lib/agent";
+import { prettyModel } from "../lib/coarena";
 import { sendCoarenaFeedback } from "../lib/providers";
 import { pdfFromMarkdown } from "../lib/pdf";
 import BotAvatar from "./BotAvatar";
@@ -141,7 +142,7 @@ function MessageItem({ m, bot, live, onPreview, onOpenKeys, onRetry, onToast }: 
         <div className="mb-1 flex items-baseline gap-2">
           <span className="text-[14px] font-semibold">{bot.name}</span>
           <span className="text-[12px] text-label2">{fmtTime(m.time)}</span>
-          {m.model && <span className="hidden truncate text-[11.5px] text-label3 sm:inline">{m.model}</span>}
+          {m.model && <span className="hidden truncate text-[11.5px] text-label3 sm:inline">{prettyModel(m.model)}</span>}
         </div>
 
         {m.reasoning && (

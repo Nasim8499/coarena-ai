@@ -11,6 +11,16 @@ import MessageItem from "./MessageItem";
 import { Sheet, MenuButton } from "./ui";
 import { cn } from "../utils/cn";
 
+/** On-device models are presented as branded sizes, never vendor ids. */
+const DEVICE_LABEL: Record<string, string> = {
+  "llama3.2": "VisaHOBe Device · Fast",
+  "qwen2.5": "VisaHOBe Device · Balanced",
+  phi4: "VisaHOBe Device · Compact",
+  mistral: "VisaHOBe Device · Lite",
+  gemma3: "VisaHOBe Device · Large",
+  "deepseek-r1:8b": "VisaHOBe Device · Reason",
+};
+
 const SUGGEST_EN: Record<string, string[]> = {
   coarena: [
     "Parse my passport MRZ & prepare an Australia Subclass 600 eVisa checklist",
@@ -336,7 +346,7 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
                   {p === "coarena" ? "VisaHOBe AI" : p === "local" ? "VisaHOBe Device · on-device" : PROVIDERS[p].label}
                   {p === "coarena" && <span className="rounded-full bg-[#0a84ff]/12 px-1.5 py-px text-[10px] font-bold normal-case tracking-wide text-[#0a84ff]">DEFAULT</span>}
                   {p === "pollinations" && <span className="normal-case text-[#34c759]">· no key needed</span>}
-                  {p !== "pollinations" && !keys[p] && !(p === "coarena" && serverKey) && !(p === "roar" && roarServerKey) && !serverProviders[p] && <span className="normal-case text-[#ff9500]">· no key</span>}
+                  {p === "roar" && !keys[p] && !roarServerKey && <span className="normal-case text-[#ff9500]">· no key</span>}
                   {p !== "coarena" && p !== "roar" && !keys[p] && serverProviders[p] && <span className="normal-case text-[#34c759]">· workspace key</span>}
                   {p === "coarena" && !keys[p] && serverKey && <span className="normal-case text-[#34c759]">· workspace key</span>}
                   {p === "roar" && !keys[p] && roarServerKey && <span className="normal-case text-[#34c759]">· workspace key</span>}
@@ -356,7 +366,7 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
                 <div className="overflow-hidden rounded-[14px] bg-surface">
                   {list.map((m) => (
                     <button key={m} onClick={() => { updateBot(botId, { provider: p, model: m }); setModelOpen(false); }} className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-[15px] shadow-[inset_0_-0.5px_0_var(--sep)] last:shadow-none active:bg-fill">
-                      <span className="truncate">{prettyModel(m)}</span>
+                      <span className="truncate">{p === "local" ? DEVICE_LABEL[m] ?? "VisaHOBe Device" : prettyModel(m)}</span>
                       {bot.provider === p && bot.model === m && <span className="shrink-0 text-[#007aff]">✓</span>}
                     </button>
                   ))}
