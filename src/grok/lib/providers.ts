@@ -123,6 +123,7 @@ const ENDPOINT: Record<Exclude<Provider, "gemini">, string> = {
   pollinations: "https://text.pollinations.ai/openai",
   huggingface: "https://router.huggingface.co/v1/chat/completions",
   local: "http://localhost:11434/v1/chat/completions",
+  cloud: "https://base44.app/api/apps/6aeaf40a8266e53a4eb72132/functions/coarenaChat",
 };
 
 /** On-device servers tried in order when the provider is "local" (no key, no cloud round trip). */
@@ -133,7 +134,7 @@ export const LOCAL_ENDPOINTS = [
 ];
 
 /** Providers whose free endpoint works without any key. */
-const KEYLESS: Provider[] = ["pollinations"];
+const KEYLESS: Provider[] = ["pollinations", "cloud"];
 /** Placeholder key for keyless endpoints that still expect a Bearer header. */
 const KEYLESS_KEY = "anonymous";
 
@@ -166,10 +167,11 @@ export async function resolveProviderKey(provider: Provider, apiKey?: string | n
  * A refusal, rate limit or missing key never ends the task.
  */
 export async function resolveProviderChain(primary: Provider, model: string): Promise<{ provider: Provider; model: string }[]> {
-  const order: Provider[] = ["local", "venice", "groq", "openrouter", "cerebras", "huggingface", "deepseek", "gemini", "openai", "xai", "mistral", "roar", "pollinations"];
+  const order: Provider[] = ["cloud", "local", "venice", "groq", "openrouter", "cerebras", "huggingface", "deepseek", "gemini", "openai", "xai", "mistral", "roar", "pollinations"];
   const configured = await hasServerProviderKeys();
   const chain: { provider: Provider; model: string }[] = [{ provider: primary, model }];
-  // On-device is the fastest path, so it is always tried right after the chosen provider.
+  // Free included engine first (no key needed), then on-device if it is running.
+  if (primary !== "cloud") chain.push({ provider: "cloud", model: "visahobe-flash" });
   if (primary !== "local") chain.push({ provider: "local", model: "llama3.2" });
   for (const p of order) {
     if (p === primary) continue;

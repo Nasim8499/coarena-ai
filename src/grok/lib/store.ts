@@ -4,13 +4,14 @@ import { persist } from "zustand/middleware";
 import { VISA_MASTER_KNOWLEDGE, VISA_KNOWLEDGE, LEGAL_KNOWLEDGE, PDF_KNOWLEDGE, GROK_HARNESS_KNOWLEDGE, BASE44_KNOWLEDGE, BROWSER_AGENT_KNOWLEDGE, SKILLS_KNOWLEDGE, VENICE_KNOWLEDGE, FREE_MODELS_KNOWLEDGE, PDF_IMAGE_MASTERY, BROWSER_USE_SKILLS_KNOWLEDGE } from "./knowledge";
 import { COARENA_API_KEY, COARENA_DEFAULT_MODEL, COARENA_FALLBACK_MODELS, ROAR_FALLBACK_MODELS } from "./coarena";
 
-export type Provider = "coarena" | "local" | "roar" | "xai" | "openai" | "deepseek" | "mistral" | "gemini" | "venice" | "openrouter" | "groq" | "cerebras" | "pollinations" | "huggingface";
+export type Provider = "coarena" | "cloud" | "local" | "roar" | "xai" | "openai" | "deepseek" | "mistral" | "gemini" | "venice" | "openrouter" | "groq" | "cerebras" | "pollinations" | "huggingface";
 export type BotStatus = "idle" | "working" | "waiting" | "done" | "error";
 export type Shape = "circle" | "squircle" | "triangle" | "hex" | "diamond" | "blob" | "pill" | "star";
 export type ToolName = "search" | "browse" | "click" | "type" | "pdf" | "whatsapp" | "remember" | "ask_bot";
 
 export const PROVIDERS: Record<Provider, { label: string; color: string; models: string[]; keyUrl: string; keyHint: string; default?: boolean }> = {
   coarena: { label: "VisaHOBe", color: "#0a84ff", models: COARENA_FALLBACK_MODELS, keyUrl: "https://coarena.ai", keyHint: "coa_…", default: true },
+  cloud: { label: "VisaHOBe Cloud", color: "#0a84ff", models: ["visahobe-flash", "visahobe-pro"], keyUrl: "https://visahobe.com", keyHint: "no key needed" },
   local: { label: "VisaHOBe Device", color: "#34c759", models: ["llama3.2", "qwen2.5", "phi4", "mistral", "gemma3", "deepseek-r1:8b"], keyUrl: "https://ollama.com/download", keyHint: "http://localhost:11434/v1" },
   roar: { label: "Roar AI", color: "#ff6b35", models: ROAR_FALLBACK_MODELS, keyUrl: "https://roar-ai.com/docs/api#description/introduction", keyHint: "roar_…" },
   xai: { label: "Grok · xAI", color: "#111111", models: ["grok-4", "grok-4-fast", "grok-3", "grok-3-mini", "grok-code-fast-1"], keyUrl: "https://console.x.ai", keyHint: "xai-…" },
@@ -27,7 +28,7 @@ export const PROVIDERS: Record<Provider, { label: string; color: string; models:
 };
 
 /** All providers that speak the OpenAI-compatible chat-completions dialect. */
-export const OPENAI_COMPATIBLE: Provider[] = ["coarena", "local", "roar", "xai", "openai", "deepseek", "mistral", "venice", "openrouter", "groq", "cerebras", "pollinations", "huggingface"];
+export const OPENAI_COMPATIBLE: Provider[] = ["coarena", "cloud", "local", "roar", "xai", "openai", "deepseek", "mistral", "venice", "openrouter", "groq", "cerebras", "pollinations", "huggingface"];
 
 /** Providers that need no key at all (keyless free endpoints). */
 export const KEYLESS_PROVIDERS: Provider[] = ["pollinations"];

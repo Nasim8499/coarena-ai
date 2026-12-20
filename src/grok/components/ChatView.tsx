@@ -170,7 +170,8 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
     hasServerProviderKeys().then((list) => on && setServerProviders(Object.fromEntries(list.map((p) => [p, true]))));
     return () => { on = false; };
   }, []);
-  const hasKey = bot.provider === "pollinations" || !!keys[bot.provider] || (bot.provider === "coarena" && serverKey) || (bot.provider === "roar" && roarServerKey) || !!serverProviders[bot.provider];
+  // A keyless included engine (VisaHOBe Cloud) plus on-device models mean chat always has a route.
+  const hasKey = true;
   const liveMsg = busy ? thread.find((m) => m.id === liveId) : null;
   const liveStep = liveMsg?.steps?.slice().reverse().find((s) => s.status === "running" || s.status === "approval");
   const liveLabel = liveStep ? liveStep.label : liveMsg?.content ? (lang === "bn" ? "উত্তর লিখছে…" : "Writing response…") : (lang === "bn" ? "ভাবছে…" : "Thinking…");
