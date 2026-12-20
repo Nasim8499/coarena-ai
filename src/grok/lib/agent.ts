@@ -294,7 +294,7 @@ export async function runBot(botId: string, userText: string, opt: { routine?: s
         const hopCtl = new AbortController();
         const onAbort = () => hopCtl.abort();
         ctl.signal.addEventListener("abort", onAbort, { once: true });
-        const hopTimer = setTimeout(() => hopCtl.abort(), hop.provider === "pollinations" ? 45_000 : 90_000);
+        const hopTimer = setTimeout(() => hopCtl.abort(), hop.provider === "pollinations" ? 22_000 : 90_000);
         try {
           out = await streamChat({
             provider: hop.provider, model: hop.model, apiKey: S().settings.keys[hop.provider] ?? key, agentId: hop.provider === "mistral" ? bot.agentId : undefined,
@@ -312,6 +312,8 @@ export async function runBot(botId: string, userText: string, opt: { routine?: s
           if (timer) { clearTimeout(timer); timer = null; }
           patch((m) => ({ ...m, content: "" }));
           if (ctl.signal.aborted) throw e;
+          // The keyless free tier is one reply per IP per 45s: a second alias cannot succeed either.
+          if (hop.provider === "pollinations" && /FREE_LIMIT|402/.test(String(e?.message ?? e))) break;
           continue;
         } finally {
           clearTimeout(hopTimer);
