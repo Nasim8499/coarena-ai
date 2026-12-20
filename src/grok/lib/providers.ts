@@ -167,17 +167,17 @@ export async function resolveProviderKey(provider: Provider, apiKey?: string | n
  * A refusal, rate limit or missing key never ends the task.
  */
 export async function resolveProviderChain(primary: Provider, model: string): Promise<{ provider: Provider; model: string }[]> {
-  const order: Provider[] = ["cloud", "local", "venice", "groq", "openrouter", "cerebras", "huggingface", "deepseek", "gemini", "openai", "xai", "mistral", "roar", "pollinations"];
+  const order: Provider[] = ["local", "venice", "groq", "openrouter", "cerebras", "huggingface", "deepseek", "gemini", "openai", "xai", "mistral", "roar", "pollinations"];
   const configured = await hasServerProviderKeys();
   const chain: { provider: Provider; model: string }[] = [{ provider: primary, model }];
-  // Free included engine first (no key needed), then on-device if it is running.
-  if (primary !== "cloud") chain.push({ provider: "cloud", model: "visahobe-flash" });
+  // On-device is the fastest path, so it is always tried right after the chosen provider.
   if (primary !== "local") chain.push({ provider: "local", model: "llama3.2" });
   for (const p of order) {
     if (p === primary) continue;
     if (p === "pollinations") {
-      // The keyless free endpoint is the last resort; its aliases rotate, so try each one.
+      // Keyless free endpoints, last resort: public route first, then the included cloud engine.
       for (const alias of ["openai-fast", "openai"]) chain.push({ provider: "pollinations", model: alias });
+      if (primary !== "cloud") chain.push({ provider: "cloud", model: "visahobe-flash" });
       continue;
     }
     if (configured.includes(p)) chain.push({ provider: p, model: PROVIDER_FALLBACK_MODEL[p] ?? model });
