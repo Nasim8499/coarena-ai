@@ -143,3 +143,11 @@ in place.
 ## Tech
 
 TanStack Start · React 19 · Zustand (persisted) · Tailwind CSS v4 · jsPDF · Lucide.
+
+## Live
+
+- Static build (GitHub Pages): https://nasim8499.github.io/coarena-ai/
+- Repo: https://github.com/Nasim8499/coarena-ai
+- Rebuild the Pages copy with `bash scripts/publish-pages.sh` (builds with `--base=/coarena-ai/`,
+  rewrites the manifest and service-worker paths, then force-pushes `gh-pages`).
+- The Vercel target uses `NITRO_PRESET=vercel bun run build` and serves `.vercel/output`.
