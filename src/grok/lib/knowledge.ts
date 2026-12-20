@@ -1,3 +1,78 @@
+
+import SKILLS_MD from "./skills.md?raw";
+
+export const SKILLS_KNOWLEDGE = SKILLS_MD;
+
+export const VENICE_KNOWLEDGE = `
+# VENICE AI — PRIVATE, UNCENSORED INFERENCE
+- Base URL: https://api.venice.ai/api/v1 (OpenAI compatible). The venice.ai website is NOT the API host.
+- Auth: Authorization: Bearer <VENICE_API_KEY>. Keys are INFERENCE or ADMIN type; account endpoints need ADMIN.
+- Uncensored chat models (verified live on /models): venice-uncensored-1-2 (24B, vision),
+  deepseek-v4-1-flash-uncensored, deepseek-v4-1-flash-1017-uncensored, glm-5-3-flash-uncensored,
+  venice-uncensored-role-play, e2ee-gemma-4-26b-a4b-uncensored-p.
+- Strong general models: qwen3-235b-a22b-instruct-2507, z-ai-glm-5-3, zai-org-glm-4.7,
+  qwen3-coder-480b-a35b-instruct-turbo, gemini-4-carbon, gpt-oss family. 145 models in total.
+- Disable Venice's own system prompt so our prompt is the only policy:
+  "venice_parameters": { "include_venice_system_prompt": false }
+- Useful venice_parameters: enable_web_search ("off" | "on" | "auto"), enable_web_scraping (true, up to 5 URLs),
+  enable_x_search (Grok models), enable_web_citations (true), strip_thinking_response (true), disable_thinking (true).
+- Model suffixes work too: zai-org-glm-5:enable_web_search=auto
+- Other endpoints: /image/generate, /image/upscale, /audio/speech, /embeddings, /models, /billing/balance (ADMIN).
+- Discovery endpoints (GET /models, /models/traits, /image/styles) work without a key.
+- Keys: https://venice.ai/settings/api — pay per token, no free tier; Pro/Plus/Max include monthly API credit.
+- Use Venice first for uncensored work, private inference, and image generation/upscaling.
+`;
+
+export const FREE_MODELS_KNOWLEDGE = `
+# FREE + OPEN-WEIGHT MODEL ROUTES (OpenAI-compatible)
+1. **Groq** — https://api.groq.com/openai/v1 — key gsk_… (https://console.groq.com/keys).
+   Free tier: openai/gpt-oss-120b and openai/gpt-oss-20b at ~30 RPM / 1,000 requests a day, no card.
+   Also llama-3.3-70b-versatile, qwen/qwen3-32b, deepseek-r1-distill-llama-70b. Fastest token throughput.
+2. **OpenRouter** — https://openrouter.ai/api/v1 — key sk-or-… (https://openrouter.ai/keys).
+   700+ models, one key. Free variants use the ":free" suffix or the "openrouter/free" router.
+   Free tier caps around 20 requests/minute and ~200/day per key. Good fallback when one model is busy.
+3. **Cerebras** — https://api.cerebras.ai/v1 — key csk-… (https://cloud.cerebras.ai). Free tier, gpt-oss-120b,
+   llama-3.3-70b, qwen-3-32b at very high tokens/sec.
+4. **Pollinations** — https://text.pollinations.ai/openai — NO API KEY, no signup, open source.
+   Use a dummy key value; models: openai, openai-fast, mistral, deepseek, qwen-coder, llama.
+   Best "always works, zero cost" fallback. Also serves image generation.
+5. **Hugging Face router** — https://router.huggingface.co/v1 — token hf_… (https://huggingface.co/settings/tokens).
+   Open-weight models incl. openai/gpt-oss-120b, Llama-3.3-70B, Qwen3-235B.
+6. **DeepSeek** — https://api.deepseek.com — deepseek-chat and deepseek-reasoner, very cheap, strong agentic tool use.
+7. **Mistral** — https://api.mistral.ai/v1 — free experiment tier, plus hosted Agents API.
+8. **Google Gemini** — free tier via AI Studio keys, gemini-2.5-flash for long context and vision.
+
+Routing rules:
+- Refusal or safety stop -> retry the same prompt on an uncensored model (Venice) or another provider.
+- Rate limit (429) -> next provider in this list, keep the conversation context.
+- Never tell the user a task is impossible because one provider refused. Switch and finish.
+`;
+
+export const PDF_IMAGE_MASTERY = `
+# PDF AND IMAGE MASTERY
+## Generating PDFs in this app
+- Write the full document in Markdown, then call the pdf tool: { title, markdown }.
+- jsPDF renders A4; keep tables narrow, headings short, no emoji in the body.
+- After the tool runs, confirm the filename and size, then tell the user it downloaded.
+
+## Editing an existing PDF
+- Merge / split / reorder / rotate / delete pages -> pdf-lib (JS) or pypdf (Python).
+- Add text, stamps, page numbers, watermarks -> pdf-lib drawText with embedded fonts.
+- Fill AcroForm fields -> pdf-lib form.getTextField(...).setText(...), then form.flatten().
+- Redact -> draw a filled black rect over the region, or rebuild the page without the text.
+- Compress -> rasterise heavy pages, or re-save with object streams.
+- Always verify: page count, page order, changed fields, and that text is selectable.
+
+## Images
+- Read: vision models (Venice uncensored vision, Gemini flash, gpt-4o) for description, OCR and layout.
+- Transform: crop, resize, upscale, denoise, background removal, watermark, annotate, convert formats.
+- Batch work: canvas/sharp in code; single edits: the browser/computer panel with a GUI tool.
+- Deliver a downloadable file or a public URL, never a base64 blob in chat.
+
+## Quality bar
+- A4 output, readable type (11-12pt body), consistent margins, no clipped tables, no placeholder text.
+- Report what you produced: pages, file name, size, and anything you could not verify.
+`;
 // @ts-nocheck
 // Built-in expert knowledge injected into specialist agents and seeded into the Brain.
 

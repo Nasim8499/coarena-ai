@@ -123,6 +123,50 @@ export const roarKeyStatus = createServerFn({ method: "GET" }).handler(async () 
   return { configured: !!key, masked: key ? `${key.slice(0, 8)}…${key.slice(-4)}` : "" };
 });
 
+/** Env var names per provider, checked in order (first non-empty wins). */
+const PROVIDER_ENV: Record<string, string[]> = {
+  venice: ["VENICE_API_KEY", "VENICE_KEY"],
+  openrouter: ["OPENROUTER_API_KEY", "OPENROUTER_KEY"],
+  groq: ["GROQ_API_KEY", "GROQ_KEY"],
+  cerebras: ["CEREBRAS_API_KEY", "CEREBRAS_KEY"],
+  huggingface: ["HUGGINGFACE_API_KEY", "HF_TOKEN"],
+  deepseek: ["DEEPSEEK_API_KEY"],
+  openai: ["OPENAI_API_KEY"],
+  xai: ["XAI_API_KEY"],
+  mistral: ["MISTRAL_API_KEY"],
+  gemini: ["GEMINI_API_KEY", "GOOGLE_API_KEY"],
+};
+
+/** Read one provider key from the environment, then from the project .env file. */
+async function readProviderKey(provider: string): Promise<string> {
+  const env = (typeof process !== "undefined" && process.env) || {};
+  for (const name of PROVIDER_ENV[provider] ?? []) {
+    const fromEnv = cleanEnvValue(env[name]);
+    if (fromEnv) return fromEnv;
+    const fromFile = await readDotEnvKey(name);
+    if (fromFile) return fromFile;
+  }
+  return "";
+}
+
+/**
+ * Workspace keys for every provider, so the browser never holds them.
+ * Only keys that are actually configured come back; empty strings otherwise.
+ */
+export const getProviderKeys = createServerFn({ method: "GET" }).handler(async () => {
+  const keys: Record<string, string> = {};
+  for (const provider of Object.keys(PROVIDER_ENV)) keys[provider] = await readProviderKey(provider);
+  const configured = Object.keys(keys).filter((k) => keys[k]);
+  return { keys, configured };
+});
+
+/** Which providers have a workspace key (no secrets returned). */
+export const providerKeyStatus = createServerFn({ method: "GET" }).handler(async () => {
+  const configured: string[] = [];
+  for (const provider of Object.keys(PROVIDER_ENV)) if (await readProviderKey(provider)) configured.push(provider);
+  return { configured };
+});
+
 export const roarPing = createServerFn({ method: "GET" }).handler(async () => {
   const key = await readRoarServerKey();
   if (!key) return { ok: false as const, error: "NO_SERVER_KEY" as const, models: [] as string[] };

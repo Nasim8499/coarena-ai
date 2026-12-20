@@ -1,10 +1,10 @@
 // @ts-nocheck
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { VISA_KNOWLEDGE, LEGAL_KNOWLEDGE, PDF_KNOWLEDGE, GROK_HARNESS_KNOWLEDGE, BASE44_KNOWLEDGE, BROWSER_AGENT_KNOWLEDGE } from "./knowledge";
+import { VISA_KNOWLEDGE, LEGAL_KNOWLEDGE, PDF_KNOWLEDGE, GROK_HARNESS_KNOWLEDGE, BASE44_KNOWLEDGE, BROWSER_AGENT_KNOWLEDGE, SKILLS_KNOWLEDGE, VENICE_KNOWLEDGE, FREE_MODELS_KNOWLEDGE, PDF_IMAGE_MASTERY, BROWSER_USE_SKILLS_KNOWLEDGE } from "./knowledge";
 import { COARENA_API_KEY, COARENA_DEFAULT_MODEL, COARENA_FALLBACK_MODELS, ROAR_FALLBACK_MODELS } from "./coarena";
 
-export type Provider = "coarena" | "roar" | "xai" | "openai" | "deepseek" | "mistral" | "gemini";
+export type Provider = "coarena" | "roar" | "xai" | "openai" | "deepseek" | "mistral" | "gemini" | "venice" | "openrouter" | "groq" | "cerebras" | "pollinations" | "huggingface";
 export type BotStatus = "idle" | "working" | "waiting" | "done" | "error";
 export type Shape = "circle" | "squircle" | "triangle" | "hex" | "diamond" | "blob" | "pill" | "star";
 export type ToolName = "search" | "browse" | "click" | "type" | "pdf" | "whatsapp" | "remember" | "ask_bot";
@@ -17,10 +17,19 @@ export const PROVIDERS: Record<Provider, { label: string; color: string; models:
   deepseek: { label: "DeepSeek", color: "#4d6bfe", models: ["deepseek-chat", "deepseek-reasoner"], keyUrl: "https://platform.deepseek.com/api_keys", keyHint: "sk-…" },
   mistral: { label: "Mistral", color: "#fa520f", models: ["mistral-large-latest", "mistral-medium-latest", "mistral-small-latest", "codestral-latest", "magistral-medium-latest"], keyUrl: "https://console.mistral.ai/api-keys", keyHint: "Mistral API key" },
   gemini: { label: "Google Gemini", color: "#1a73e8", models: ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash", "gemini-2.5-flash-lite"], keyUrl: "https://aistudio.google.com/apikey", keyHint: "AIza…" },
+  venice: { label: "Venice AI", color: "#7c3aed", models: ["venice-uncensored-1-2", "deepseek-v4-1-flash-uncensored", "glm-5-3-flash-uncensored", "venice-uncensored-role-play", "qwen3-235b-a22b-instruct-2507", "z-ai-glm-5-3", "e2ee-gemma-4-26b-a4b-uncensored-p"], keyUrl: "https://venice.ai/settings/api", keyHint: "Venice API key" },
+  openrouter: { label: "OpenRouter", color: "#6467f2", models: ["openrouter/free", "openai/gpt-oss-120b:free", "deepseek/deepseek-chat-v3.1:free", "qwen/qwen3-235b-a22b:free", "z-ai/glm-4.5-air:free", "meta-llama/llama-3.3-70b-instruct:free"], keyUrl: "https://openrouter.ai/keys", keyHint: "sk-or-…" },
+  groq: { label: "Groq (free)", color: "#f55036", models: ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "llama-3.3-70b-versatile", "qwen/qwen3-32b", "deepseek-r1-distill-llama-70b"], keyUrl: "https://console.groq.com/keys", keyHint: "gsk_…" },
+  cerebras: { label: "Cerebras (free)", color: "#ff6b00", models: ["gpt-oss-120b", "llama-3.3-70b", "qwen-3-32b"], keyUrl: "https://cloud.cerebras.ai", keyHint: "csk-…" },
+  pollinations: { label: "Pollinations (no key)", color: "#20c997", models: ["openai", "openai-fast", "mistral", "deepseek", "qwen-coder", "llama"], keyUrl: "https://pollinations.ai", keyHint: "no key needed" },
+  huggingface: { label: "Hugging Face", color: "#ffb000", models: ["openai/gpt-oss-120b", "meta-llama/Llama-3.3-70B-Instruct", "Qwen/Qwen3-235B-A22B", "deepseek-ai/DeepSeek-V3"], keyUrl: "https://huggingface.co/settings/tokens", keyHint: "hf_…" },
 };
 
 /** All providers that speak the OpenAI-compatible chat-completions dialect. */
-export const OPENAI_COMPATIBLE: Provider[] = ["coarena", "roar", "xai", "openai", "deepseek", "mistral"];
+export const OPENAI_COMPATIBLE: Provider[] = ["coarena", "roar", "xai", "openai", "deepseek", "mistral", "venice", "openrouter", "groq", "cerebras", "pollinations", "huggingface"];
+
+/** Providers that need no key at all (keyless free endpoints). */
+export const KEYLESS_PROVIDERS: Provider[] = ["pollinations"];
 
 export const TOOL_INFO: Record<ToolName, { label: string; desc: string }> = {
   search: { label: "Web search", desc: "Search the web for current information" },
@@ -126,7 +135,7 @@ Clean Markdown. Short answers for short questions; thorough, structured answers 
 
 const DEFAULT_BOTS: Bot[] = [
   { id: "coarena", name: "Coarena", title: "AI Agent · everything", shape: "circle", color: "#1c1c1e", provider: "coarena", model: COARENA_DEFAULT_MODEL, main: true,
-    system: MAIN_SYSTEM, knowledge: "grok", tools: ["search", "browse", "click", "type", "remember", "pdf", "whatsapp"], status: "idle", preview: "Ask me anything — I'll get it done", updatedAt: Date.now() },
+    system: MAIN_SYSTEM, knowledge: "coarena", tools: ["search", "browse", "click", "type", "remember", "pdf", "whatsapp"], status: "idle", preview: "Ask me anything — I'll get it done", updatedAt: Date.now() },
 ];
 
 const SEED_DOCS: BrainDoc[] = [
@@ -134,10 +143,18 @@ const SEED_DOCS: BrainDoc[] = [
   { id: "k-grok", title: "How Coarena agents work", content: GROK_HARNESS_KNOWLEDGE.trim(), source: "Built-in", createdAt: Date.now() },
   { id: "k-visa", title: "Visa refusal knowledge", content: VISA_KNOWLEDGE.trim(), source: "Built-in", createdAt: Date.now() },
   { id: "k-legal", title: "Legal drafting handbook", content: LEGAL_KNOWLEDGE.trim(), source: "Built-in", createdAt: Date.now() },
+  { id: "k-skills", title: "Agent skills (skills.md)", content: SKILLS_KNOWLEDGE.trim(), source: "Built-in", createdAt: Date.now() },
+  { id: "k-venice", title: "Venice AI — private uncensored API", content: VENICE_KNOWLEDGE.trim(), source: "Built-in", createdAt: Date.now() },
+  { id: "k-free-models", title: "Free & open-weight model routes", content: FREE_MODELS_KNOWLEDGE.trim(), source: "Built-in", createdAt: Date.now() },
+  { id: "k-pdf-image", title: "PDF & image mastery", content: PDF_IMAGE_MASTERY.trim(), source: "Built-in", createdAt: Date.now() },
+  { id: "k-browser-skills", title: "Browser-use skills & AgentSkills", content: BROWSER_USE_SKILLS_KNOWLEDGE.trim(), source: "Built-in", createdAt: Date.now() },
 ];
 
 export const KNOWLEDGE: Record<string, string> = {
   grok: GROK_HARNESS_KNOWLEDGE, visa: VISA_KNOWLEDGE, legal: LEGAL_KNOWLEDGE, pdf: PDF_KNOWLEDGE, base44: BASE44_KNOWLEDGE, browser: BROWSER_AGENT_KNOWLEDGE,
+  skills: SKILLS_KNOWLEDGE, venice: VENICE_KNOWLEDGE, freemodels: FREE_MODELS_KNOWLEDGE, pdfmaster: PDF_IMAGE_MASTERY, browserskills: BROWSER_USE_SKILLS_KNOWLEDGE,
+  /** Everything the single Coarena agent needs, in one block. */
+  coarena: [GROK_HARNESS_KNOWLEDGE, SKILLS_KNOWLEDGE, VENICE_KNOWLEDGE, FREE_MODELS_KNOWLEDGE, PDF_IMAGE_MASTERY, BROWSER_USE_SKILLS_KNOWLEDGE, BROWSER_AGENT_KNOWLEDGE].join("\n\n"),
 };
 
 interface State {
@@ -155,7 +172,7 @@ interface State {
 }
 
 const DEFAULT_SETTINGS: Settings = {
-  keys: { coarena: "", roar: "", xai: "", openai: "", deepseek: "", mistral: "", gemini: "" },
+  keys: { coarena: "", roar: "", xai: "", openai: "", deepseek: "", mistral: "", gemini: "", venice: "", openrouter: "", groq: "", cerebras: "", pollinations: "", huggingface: "" },
   browserKey: "",
   whatsapp: { phone: "", token: "", phoneNumberId: "", connected: false },
   server: { url: "http://localhost:8787", useProxy: false },
@@ -249,7 +266,7 @@ export const useStore = create<State>()(
         const p = persisted ?? {};
         const docs: BrainDoc[] = p.docs ?? current.docs;
         const keys = { ...DEFAULT_SETTINGS.keys, ...(p.settings?.keys ?? {}) };
-        if (keys.coarena === undefined) keys.coarena = "";
+        for (const prov of Object.keys(PROVIDERS)) if (keys[prov] === undefined) keys[prov] = "";
         return {
           ...current, ...p,
           flows: p.flows ?? current.flows,

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUp, Mic, Paperclip, Square, SlidersHorizontal, X, Trash2, ChevronDown, Smartphone, Monitor, Tablet, RefreshCw, Download, Loader2, PanelRight, Sparkles } from "lucide-react";
 import { useStore, useRuntime, PROVIDERS, type Provider } from "../lib/store";
+import { hasServerProviderKeys } from "../lib/providers";
 import { runBot, stopBot } from "../lib/agent";
 import { listCoarenaModels, hasServerCoarenaKey, listRoarModels, hasServerRoarKey } from "../lib/providers";
 import { prettyModel } from "../lib/coarena";
@@ -150,14 +151,16 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
   const busy = !!liveId;
   const [serverKey, setServerKey] = useState(false);
   const [roarServerKey, setRoarServerKey] = useState(false);
+  const [serverProviders, setServerProviders] = useState<Record<string, boolean>>({});
   const [roarModels, setRoarModels] = useState<string[]>([]);
   useEffect(() => {
     let on = true;
     hasServerCoarenaKey().then((r) => on && setServerKey(r));
     hasServerRoarKey().then((r) => on && setRoarServerKey(r));
+    hasServerProviderKeys().then((list) => on && setServerProviders(Object.fromEntries(list.map((p) => [p, true]))));
     return () => { on = false; };
   }, []);
-  const hasKey = !!keys[bot.provider] || (bot.provider === "coarena" && serverKey) || (bot.provider === "roar" && roarServerKey);
+  const hasKey = bot.provider === "pollinations" || !!keys[bot.provider] || (bot.provider === "coarena" && serverKey) || (bot.provider === "roar" && roarServerKey) || !!serverProviders[bot.provider];
   const liveMsg = busy ? thread.find((m) => m.id === liveId) : null;
   const liveStep = liveMsg?.steps?.slice().reverse().find((s) => s.status === "running" || s.status === "approval");
   const liveLabel = liveStep ? liveStep.label : liveMsg?.content ? (lang === "bn" ? "উত্তর লিখছে…" : "Writing response…") : (lang === "bn" ? "ভাবছে…" : "Thinking…");
@@ -332,7 +335,9 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
                 <div className="mb-1.5 flex items-center gap-2 px-2 text-[13px] uppercase text-label2">
                   {p === "coarena" ? "VisaHOBe AI" : PROVIDERS[p].label}
                   {p === "coarena" && <span className="rounded-full bg-[#0a84ff]/12 px-1.5 py-px text-[10px] font-bold normal-case tracking-wide text-[#0a84ff]">DEFAULT</span>}
-                  {!keys[p] && !(p === "coarena" && serverKey) && !(p === "roar" && roarServerKey) && <span className="normal-case text-[#ff9500]">· no key</span>}
+                  {p === "pollinations" && <span className="normal-case text-[#34c759]">· no key needed</span>}
+                  {p !== "pollinations" && !keys[p] && !(p === "coarena" && serverKey) && !(p === "roar" && roarServerKey) && !serverProviders[p] && <span className="normal-case text-[#ff9500]">· no key</span>}
+                  {p !== "coarena" && p !== "roar" && !keys[p] && serverProviders[p] && <span className="normal-case text-[#34c759]">· workspace key</span>}
                   {p === "coarena" && !keys[p] && serverKey && <span className="normal-case text-[#34c759]">· workspace key</span>}
                   {p === "roar" && !keys[p] && roarServerKey && <span className="normal-case text-[#34c759]">· workspace key</span>}
                   {p === "roar" && (

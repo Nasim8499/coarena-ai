@@ -116,7 +116,84 @@ const ENDPOINT: Record<Exclude<Provider, "gemini">, string> = {
   xai: "https://api.x.ai/v1/chat/completions",
   deepseek: "https://api.deepseek.com/chat/completions",
   mistral: "https://api.mistral.ai/v1/chat/completions",
+  venice: "https://api.venice.ai/api/v1/chat/completions",
+  openrouter: "https://openrouter.ai/api/v1/chat/completions",
+  groq: "https://api.groq.com/openai/v1/chat/completions",
+  cerebras: "https://api.cerebras.ai/v1/chat/completions",
+  pollinations: "https://text.pollinations.ai/openai",
+  huggingface: "https://router.huggingface.co/v1/chat/completions",
 };
+
+/** Providers whose free endpoint works without any key. */
+const KEYLESS: Provider[] = ["pollinations"];
+/** Placeholder key for keyless endpoints that still expect a Bearer header. */
+const KEYLESS_KEY = "anonymous";
+
+let providerKeyCache: Record<string, string> | null = null;
+
+/**
+ * Resolve a provider key: the key typed in Connections wins, otherwise the workspace
+ * key held on the server (VENICE_API_KEY, GROQ_API_KEY, OPENROUTER_API_KEY, …).
+ */
+export async function resolveProviderKey(provider: Provider, apiKey?: string | null): Promise<string> {
+  const own = (apiKey ?? "").trim();
+  if (own) return own;
+  if (provider === "coarena") return resolveCoarenaKey(own);
+  if (provider === "roar") return resolveRoarKey(own);
+  if (KEYLESS.includes(provider)) return KEYLESS_KEY;
+  if (providerKeyCache === null) {
+    try {
+      const mod: any = await import("./coarenaServer");
+      const r = await mod.getProviderKeys();
+      providerKeyCache = (r?.keys ?? {}) as Record<string, string>;
+    } catch { providerKeyCache = {}; }
+  }
+  return String(providerKeyCache?.[provider] ?? "").trim();
+}
+
+/**
+ * Ordered fallback chain for a turn: the configured provider first, then every provider
+ * with a workspace key (uncensored/free first), then the keyless free endpoint.
+ * A refusal, rate limit or missing key never ends the task.
+ */
+export async function resolveProviderChain(primary: Provider, model: string): Promise<{ provider: Provider; model: string }[]> {
+  const order: Provider[] = ["venice", "groq", "openrouter", "cerebras", "huggingface", "deepseek", "gemini", "openai", "xai", "mistral", "roar", "pollinations"];
+  const configured = await hasServerProviderKeys();
+  const chain: { provider: Provider; model: string }[] = [{ provider: primary, model }];
+  for (const p of order) {
+    if (p === primary) continue;
+    if (p === "pollinations") {
+      // The keyless free endpoint is the last resort; its aliases rotate, so try each one.
+      for (const alias of ["openai-fast", "openai"]) chain.push({ provider: "pollinations", model: alias });
+      continue;
+    }
+    if (configured.includes(p)) chain.push({ provider: p, model: PROVIDER_FALLBACK_MODEL[p] ?? model });
+  }
+  return chain;
+}
+
+/** One sensible default model per provider, used when a turn falls back. */
+const PROVIDER_FALLBACK_MODEL: Partial<Record<Provider, string>> = {
+  venice: "venice-uncensored-1-2", groq: "openai/gpt-oss-120b", openrouter: "openrouter/free",
+  cerebras: "gpt-oss-120b", huggingface: "openai/gpt-oss-120b", deepseek: "deepseek-chat",
+  gemini: "gemini-2.5-flash", openai: "gpt-4o-mini", xai: "grok-3-mini", mistral: "mistral-small-latest",
+  roar: ROAR_FALLBACK_MODELS[0], pollinations: "openai-fast",
+};
+
+/** Which providers have a workspace key on the server (no secrets). */
+export async function hasServerProviderKeys(): Promise<string[]> {
+  try {
+    const mod: any = await import("./coarenaServer");
+    const r = await mod.providerKeyStatus();
+    return Array.isArray(r?.configured) ? r.configured : [];
+  } catch { return []; }
+}
+
+/** True when the workspace holds a server-side key for this provider. */
+export async function hasServerProviderKey(provider: Provider): Promise<boolean> {
+  if (KEYLESS.includes(provider)) return true;
+  return !!(await resolveProviderKey(provider, ""));
+}
 
 interface Opts {
   provider: Provider; model: string; apiKey: string; messages: ChatMsg[];
@@ -161,7 +238,7 @@ async function* sseLines(res: Response) {
 }
 
 export async function streamChat(o: Opts): Promise<string> {
-  const apiKey = o.provider === "coarena" ? await resolveCoarenaKey(o.apiKey) : o.provider === "roar" ? await resolveRoarKey(o.apiKey) : o.apiKey;
+  const apiKey = await resolveProviderKey(o.provider, o.apiKey);
   if (!apiKey) throw new Error(`NO_KEY:${o.provider}`);
   let full = "";
   // Merge consecutive same-role messages (required by Gemini, safer for all providers)
@@ -193,6 +270,11 @@ export async function streamChat(o: Opts): Promise<string> {
     return full;
   }
 
+  // The keyless free endpoint has a small prompt budget; trim the system prompt so it answers fast.
+  if (o.provider === "pollinations") {
+    o = { ...o, messages: o.messages.map((m) => (m.role === "system" ? { ...m, content: m.content.slice(0, 3500) } : m)) };
+  }
+
   const isAgent = o.provider === "mistral" && !!o.agentId?.trim();
   const url = isAgent ? "https://api.mistral.ai/v1/agents/completions" : ENDPOINT[o.provider];
   let messages = o.messages;
@@ -207,9 +289,20 @@ export async function streamChat(o: Opts): Promise<string> {
     ? { agent_id: o.agentId!.trim(), messages, stream: true }
     : { model: o.model, messages, stream: true, ...(reasoningModel ? {} : { temperature: o.temperature ?? 0.7 }) };
 
+  if (!isAgent && o.provider === "venice") {
+    // Our prompt is the only policy: drop Venice's default system prompt, keep web search on demand.
+    body.venice_parameters = { include_venice_system_prompt: false, strip_thinking_response: true };
+  }
+
+  const headers: Record<string, string> = { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` };
+  if (o.provider === "openrouter") {
+    headers["HTTP-Referer"] = typeof location !== "undefined" ? location.origin : "https://coarena.ai";
+    headers["X-Title"] = "Coarena";
+  }
+
   const res = await doFetch(url, {
     method: "POST", signal: o.signal,
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+    headers,
     body: JSON.stringify(body),
   }, o.proxy);
   if (!res.ok) throw new Error(`${o.provider} ${res.status}: ${await readError(res)}`);
@@ -230,7 +323,12 @@ export async function streamChat(o: Opts): Promise<string> {
 
 /** Quick connectivity test for a key. */
 export async function testKey(provider: Provider, apiKey: string, proxy?: string | null): Promise<string> {
-  const model = { coarena: COARENA_FALLBACK_MODELS[0], xai: "grok-3-mini", openai: "gpt-4o-mini", deepseek: "deepseek-chat", mistral: "mistral-small-latest", gemini: "gemini-2.5-flash" }[provider];
+  const model = {
+    coarena: COARENA_FALLBACK_MODELS[0], roar: ROAR_FALLBACK_MODELS[0], xai: "grok-3-mini", openai: "gpt-4o-mini",
+    deepseek: "deepseek-chat", mistral: "mistral-small-latest", gemini: "gemini-2.5-flash",
+    venice: "venice-uncensored-1-2", openrouter: "openrouter/free", groq: "openai/gpt-oss-120b",
+    cerebras: "gpt-oss-120b", pollinations: "openai-fast", huggingface: "openai/gpt-oss-120b",
+  }[provider];
   const out = await streamChat({ provider, model, apiKey, proxy, messages: [{ role: "user", content: "Reply with exactly: OK" }] });
   return out.trim() || "OK";
 }
